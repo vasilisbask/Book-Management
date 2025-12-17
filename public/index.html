@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="el">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookLand.com</title>
+    <link rel="stylesheet" type="text/css" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <h1>BookLand</h1>
+        <h2>Add Books</h2>
+        <div id="message"></div>
+        <form id="bookLand">
+            <div class="form">
+                <label for="author">Author</label>
+                <input type="text" id="author" name="author" class="input" placeholder="Enter the author" required>
+            </div>
+            <div class="form">
+                <label for="title">Title</label>
+                <input type="text" id="title" name="title" class="input" placeholder="Enter the title" required>
+            </div>
+            <div class="form">
+                <label for="genre">Genre</label>
+                <select id="genre" name="genre" class="genre" required>
+                    <option value="Science fiction" class="value">Science Fiction</option>
+                    <option value="Satire" class="value">Satire</option>
+                    <option value="Drama" class="value">Drama</option>
+                    <option value="Action and Adventure" class="value">Action and Adventure</option>
+                    <option value="Romance" class="value">Romance</option>
+                    <option value="Mystery" class="value">Mystery</option>
+                    <option value="Horror" class="value">Horror</option>
+                </select>
+            </div>
+            <div class="form">
+                <label for="price">Price</label>
+                <input type="text" id="price" name="price" class="input" placeholder="Enter the price" required>
+            </div>
+            <button type="submit" class="button">Add Book</button>
+        </form>
+
+        <h2>Search Books</h2>
+        <div id="searchMessage"></div>
+        <label for="typeofsearchterm">Type Of Search Term</label>
+        <select id="searchType" class="genre">
+            <option value="author">Author</option>
+            <option value="title">Title</option>
+            <option value="genre">Genre</option>
+            <option value="price">Price</option>
+        </select>
+        <p></p>
+        <input type="text" id="searchTerm" placeholder="Enter the search term" class="input">
+        </p>
+        <button id="searchButton" class="button">Search Book</button>
+
+        <table id="resultsTable">
+            <thead>
+                <caption>Searching Books</caption>
+                <tr>
+                    <th>Author</th>
+                    <th>Title</th>
+                    <th>Genre</th>
+                    <th>Price</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+
+    </div>
+
+    <script>
+        document.getElementById('bookLand').addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            let author = document.getElementById('author').value;
+            let title = document.getElementById('title').value;
+            let genre = document.getElementById('genre').value;
+            let price = document.getElementById('price').value;
+            let messageElement = document.getElementById('message');
+
+            if (isNaN(price) || price <= 0) {
+                messageElement.innerHTML = '<p class="error">Please enter a valid price.</p>';
+                return;
+            }
+
+            let book = {
+                author: author,
+                title: title,
+                genre: genre,
+                price: parseFloat(price)
+            };
+
+            fetch('http://localhost:3000/books', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(book)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        messageElement.innerHTML = '<p class="success">Book added successfully.</p>';
+                    } else {
+                        messageElement.innerHTML = '<p class="error">Failed to add book.Try again.</p>';
+                    }
+                    // Εκκαθάριση των input fields
+                    document.getElementById('author').value = '';
+                    document.getElementById('title').value = '';
+                    document.getElementById('price').value = '';
+                })
+                .catch(error => {
+                    messageElement.innerHTML = '<p class="error">Error found.Try again.</p>';
+                });
+        });
+
+        document.getElementById('searchButton').addEventListener('click', function () {
+            let searchType = document.getElementById('searchType').value;
+            let searchTerm = document.getElementById('searchTerm').value;
+            let searchMessageElement = document.getElementById('searchMessage');
+            let resultsTableBody = document.getElementById('resultsTable').querySelector('tbody');
+
+            if (searchType === 'price') {
+                if (isNaN(searchTerm) || searchTerm <= 0) {
+                    searchMessageElement.innerHTML = '<p class="error">Please enter a valid price.</p>';
+                    resultsTableBody.innerHTML = '<tr><th>Author</th><th>Title</th><th>Genre</th><th>Price</th></tr>';
+                    document.getElementById('searchTerm').value = '';
+                    return;
+                }
+            }
+
+            fetch(`http://localhost:3000/books/search?type=${searchType}&term=${encodeURIComponent(searchTerm)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        searchMessageElement.innerHTML = '';
+                        resultsTableBody.innerHTML = '<tr><th>Author</th><th>Title</th><th>Genre</th><th>Price</th></tr>';
+                        data.forEach(book => {
+                            let row = resultsTableBody.insertRow();
+                            row.insertCell(0).textContent = book.author;
+                            row.insertCell(1).textContent = book.title;
+                            row.insertCell(2).textContent = book.genre;
+                            row.insertCell(3).textContent = book.price;
+                        });
+                    } else {
+                        searchMessageElement.innerHTML = '';
+                        resultsTableBody.innerHTML = '<tr><td colspan="4">No books found</td></tr>';
+                    }
+                    document.getElementById('searchTerm').value = '';
+                })
+                .catch(error => {
+                    searchMessageElement.innerHTML = '<p class="error">Error found.Try again.</p>';
+                    resultsTableBody.innerHTML = '<tr><th>Author</th><th>Title</th><th>Genre</th><th>Price</th></tr>';
+                    document.getElementById('searchTerm').value = '';
+                });
+        });
+    </script>
+</body>
+
+</html>
